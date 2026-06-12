@@ -3,6 +3,7 @@ const STORAGE_KEY = "company-mail-suite-v1";
 const seedState = {
   activeView: "mail",
   activeFolder: "inbox",
+  activeAdminSection: "overview",
   currentUserId: "u-anna",
   currentMailboxId: "u-anna",
   selectedMailId: "m-001",
@@ -440,6 +441,14 @@ const seedState = {
 let state = loadState();
 let activeEditorName = "";
 
+function appMode() {
+  return window.location.pathname.startsWith("/admin") ? "admin" : "mail";
+}
+
+function isAdminMode() {
+  return appMode() === "admin";
+}
+
 const folderConfig = [
   { id: "inbox", label: "收件箱", icon: "inbox" },
   { id: "starred", label: "星标邮件", icon: "star" },
@@ -452,8 +461,45 @@ const folderConfig = [
 const viewConfig = [
   { id: "mail", label: "邮箱", icon: "mail" },
   { id: "calendar", label: "日历", icon: "calendar-days" },
-  { id: "admin", label: "后台管理", icon: "building-2" },
   { id: "settings", label: "设置", icon: "settings" },
+];
+
+const adminNavGroups = [
+  {
+    title: "",
+    items: [{ id: "overview", label: "概览", icon: "layout-dashboard" }],
+  },
+  {
+    title: "组织与用户",
+    items: [
+      { id: "users", label: "账号管理", icon: "users-round" },
+      { id: "shared", label: "公共邮箱", icon: "mailbox" },
+      { id: "groups", label: "邮件组", icon: "contact-round" },
+    ],
+  },
+  {
+    title: "安全管理",
+    items: [
+      { id: "domains", label: "域名与 DNS", icon: "globe-2" },
+      { id: "security", label: "安全策略", icon: "shield-check" },
+      { id: "audit", label: "审计日志", icon: "history" },
+    ],
+  },
+  {
+    title: "邮箱工具",
+    items: [
+      { id: "routing", label: "邮件路由", icon: "route" },
+      { id: "storage", label: "对象存储", icon: "database" },
+      { id: "backup", label: "备份灾备", icon: "hard-drive-upload" },
+    ],
+  },
+  {
+    title: "企业定制",
+    items: [
+      { id: "enterprise", label: "企业设置", icon: "settings" },
+      { id: "integrations", label: "高级应用", icon: "plug" },
+    ],
+  },
 ];
 
 function loadState() {
@@ -903,6 +949,7 @@ function unreadCount(folderId) {
 function renderApp() {
   if (state.auth?.status === "checking") return renderLoadingScreen();
   if (!state.auth?.user) return renderLoginView();
+  if (isAdminMode()) return renderAdminShell();
   const user = currentUser();
   return `
     <div class="app-shell">
@@ -912,7 +959,6 @@ function renderApp() {
         <section class="content">
           ${state.activeView === "mail" ? renderMailView() : ""}
           ${state.activeView === "calendar" ? renderCalendarView() : ""}
-          ${state.activeView === "admin" ? renderAdminView() : ""}
           ${state.activeView === "settings" ? renderSettingsView() : ""}
         </section>
       </main>
@@ -923,14 +969,50 @@ function renderApp() {
   `;
 }
 
+function renderAdminShell() {
+  const loginUser = authenticatedUser();
+  if (!canManage()) {
+    return `
+      <main class="auth-shell">
+        <section class="auth-card">
+          <div class="brand auth-brand">
+            <div class="brand-mark">${icon("shield-alert")}</div>
+            <div>
+              <div class="brand-name">公司云邮管理后台</div>
+              <div class="brand-domain">权限不足</div>
+            </div>
+          </div>
+          <h1 class="auth-title">无法进入管理后台</h1>
+          <p class="auth-subtitle">当前账号没有管理员或 HR 权限，请使用管理员账号登录。</p>
+          <button class="text-button auth-submit" type="button" data-logout>${icon("log-out")}重新登录</button>
+        </section>
+      </main>
+    `;
+  }
+  return `
+    <div class="admin-shell">
+      ${renderAdminSidebar()}
+      <main class="admin-main">
+        ${renderAdminTopbar(loginUser)}
+        <section class="admin-content">
+          ${renderAdminSection()}
+        </section>
+      </main>
+      ${state.editingUserId ? renderUserEditModal() : ""}
+      ${state.editingSharedMailboxId ? renderSharedMailboxEditModal() : ""}
+    </div>
+  `;
+}
+
 function renderLoadingScreen() {
+  const admin = isAdminMode();
   return `
     <main class="auth-shell">
       <section class="auth-card">
         <div class="brand auth-brand">
-          <div class="brand-mark">${icon("mail-check")}</div>
+          <div class="brand-mark">${icon(admin ? "building-2" : "mail-check")}</div>
           <div>
-            <div class="brand-name">公司云邮</div>
+            <div class="brand-name">${admin ? "公司云邮管理后台" : "公司云邮"}</div>
             <div class="brand-domain">正在检查登录状态</div>
           </div>
         </div>
@@ -940,18 +1022,19 @@ function renderLoadingScreen() {
 }
 
 function renderLoginView() {
+  const admin = isAdminMode();
   return `
     <main class="auth-shell">
       <section class="auth-card">
         <div class="brand auth-brand">
-          <div class="brand-mark">${icon("mail-check")}</div>
+          <div class="brand-mark">${icon(admin ? "building-2" : "mail-check")}</div>
           <div>
-            <div class="brand-name">公司云邮</div>
-            <div class="brand-domain">企业邮箱管理后台</div>
+            <div class="brand-name">${admin ? "公司云邮管理后台" : "公司云邮"}</div>
+            <div class="brand-domain">${admin ? "企业邮箱统一管理" : "企业邮箱工作台"}</div>
           </div>
         </div>
-        <h1 class="auth-title">后台登录</h1>
-        <p class="auth-subtitle">登录后可进入后台管理、系统设置、对象存储、审计日志和用户域名管理。</p>
+        <h1 class="auth-title">${admin ? "管理员登录" : "邮箱登录"}</h1>
+        <p class="auth-subtitle">${admin ? "登录后可管理组织账号、域名 DNS、安全策略、审计日志和邮箱工具。" : "登录后进入收件箱、日历、写信和个人设置。"}</p>
         <form class="auth-form" data-login-form>
           <div class="field">
             <label for="login-email">企业邮箱</label>
@@ -962,7 +1045,7 @@ function renderLoginView() {
             <input id="login-password" name="password" type="password" value="admin123" autocomplete="current-password" required />
           </div>
           ${state.auth?.error ? `<div class="auth-error">${escapeHtml(state.auth.error)}</div>` : ""}
-          <button class="text-button auth-submit" type="submit">${icon("log-in")}进入后台</button>
+          <button class="text-button auth-submit" type="submit">${icon("log-in")}${admin ? "进入管理后台" : "进入邮箱"}</button>
         </form>
         <div class="login-hints">
           <span>HR: anna.hr@acme.cn / admin123</span>
@@ -992,7 +1075,6 @@ function renderSidebar(user) {
       <nav class="nav-group" aria-label="主导航">
         <div class="nav-title">工作台</div>
         ${viewConfig
-          .filter((view) => view.id !== "admin" || canManage())
           .map(
             (view) => `
               <button class="nav-button ${state.activeView === view.id ? "active" : ""}" type="button" data-view="${view.id}" title="${view.label}">
@@ -1003,6 +1085,17 @@ function renderSidebar(user) {
             `,
           )
           .join("")}
+        ${
+          canManage()
+            ? `
+              <a class="nav-button nav-link" href="/admin" title="管理后台">
+                ${icon("building-2")}
+                <span>管理后台</span>
+                <span></span>
+              </a>
+            `
+            : ""
+        }
       </nav>
       <nav class="nav-group" aria-label="邮箱文件夹">
         <div class="nav-title">邮箱</div>
@@ -1035,6 +1128,113 @@ function renderSidebar(user) {
       </div>
     </aside>
   `;
+}
+
+function renderAdminSidebar() {
+  return `
+    <aside class="admin-nav">
+      <div class="admin-brand">
+        <div class="admin-brand-mark">th</div>
+        <div>
+          <strong>公司云邮</strong>
+          <span>管理后台</span>
+        </div>
+      </div>
+      <nav class="admin-nav-groups" aria-label="管理导航">
+        ${adminNavGroups
+          .map(
+            (group) => `
+              <div class="admin-nav-group">
+                ${group.title ? `<div class="admin-nav-title">${escapeHtml(group.title)}</div>` : ""}
+                ${group.items
+                  .map(
+                    (item) => `
+                      <button class="admin-nav-button ${state.activeAdminSection === item.id ? "active" : ""}" type="button" data-admin-section="${escapeHtml(item.id)}">
+                        ${icon(item.icon)}
+                        <span>${escapeHtml(item.label)}</span>
+                        ${icon("chevron-right")}
+                      </button>
+                    `,
+                  )
+                  .join("")}
+              </div>
+            `,
+          )
+          .join("")}
+      </nav>
+      <div class="admin-nav-foot">
+        <a class="admin-mail-link" href="/">${icon("mail")}进入邮箱</a>
+        <span>进阶功能 Pro</span>
+      </div>
+    </aside>
+  `;
+}
+
+function renderAdminTopbar(user) {
+  const userMail = user.email || addressFor(user);
+  return `
+    <header class="admin-topbar">
+      <div class="admin-topbar-title">
+        <h1>${escapeHtml(adminSectionTitle())}</h1>
+        <span>${escapeHtml(adminSectionSubtitle())}</span>
+      </div>
+      <div class="admin-topbar-actions">
+        <label class="admin-search">
+          ${icon("search")}
+          <input id="global-search" type="search" value="${escapeHtml(state.search)}" placeholder="搜索账号、域名、日志" autocomplete="off" />
+        </label>
+        <a class="ghost-button" href="/">${icon("mail")}进入邮箱</a>
+        <button class="icon-button" type="button" data-refresh-storage title="检查存储">${icon("refresh-cw", "检查存储")}</button>
+        <button class="icon-button" type="button" data-logout title="退出登录">${icon("log-out", "退出登录")}</button>
+        <div class="identity compact">
+          <div class="avatar">${escapeHtml(user.name.slice(0, 1).toUpperCase())}</div>
+          <div class="identity-text">
+            <div class="identity-name">${escapeHtml(user.name)}</div>
+            <div class="identity-mail">${escapeHtml(userMail)}</div>
+          </div>
+        </div>
+      </div>
+    </header>
+  `;
+}
+
+function adminSectionTitle() {
+  return adminNavGroups.flatMap((group) => group.items).find((item) => item.id === state.activeAdminSection)?.label || "概览";
+}
+
+function adminSectionSubtitle() {
+  return (
+    {
+      overview: "企业邮箱运行概况、待处理事项和常用入口",
+      users: "员工邮箱、角色、容量、状态和密码维护",
+      shared: "公共邮箱授权、代发权限和容量管理",
+      groups: "邮件组、群发审核和成员规模",
+      domains: "域名解析、MX/SPF/DKIM/DMARC 状态",
+      security: "MFA、外部邮件标识、DLP 和保留策略",
+      audit: "管理员操作、登录、投递和合规审计",
+      routing: "入站网关、外发中继、队列与回调",
+      storage: "附件上传、网盘链接和对象存储",
+      backup: "归档、法律保全、异地备份和灾备目标",
+      enterprise: "企业资料、套餐席位、默认容量和品牌设置",
+      integrations: "SSO、SCIM、开放 API 和高级应用",
+    }[state.activeAdminSection] || "企业邮箱统一管理"
+  );
+}
+
+function renderAdminSection() {
+  const section = state.activeAdminSection;
+  if (section === "users") return renderAdminUsersSection();
+  if (section === "shared") return renderAdminSharedSection();
+  if (section === "groups") return renderAdminGroupsSection();
+  if (section === "domains") return renderAdminDomainsSection();
+  if (section === "security") return renderAdminSecuritySection();
+  if (section === "audit") return renderAdminAuditSection();
+  if (section === "routing") return renderAdminRoutingSection();
+  if (section === "storage") return renderAdminStorageSection();
+  if (section === "backup") return renderAdminBackupSection();
+  if (section === "enterprise") return renderAdminEnterpriseSection();
+  if (section === "integrations") return renderAdminIntegrationsSection();
+  return renderAdminOverviewSection();
 }
 
 function renderTopbar(user) {
@@ -1432,106 +1632,296 @@ function renderEventForm() {
 }
 
 function renderAdminView() {
+  return renderAdminOverviewSection();
+}
+
+function renderAdminOverviewSection() {
   const activeUsers = state.users.filter((user) => user.status === "active").length;
   const securedDomains = state.domains.filter((domain) => domain.mx && domain.spf && domain.dkim && domain.dmarc).length;
   return `
-    <section class="workspace-pane">
-      <div class="workspace-toolbar">
+    <section class="admin-section">
+      <div class="admin-hero">
         <div>
-          <h1>企业管理</h1>
-          <p>多域名、多用户、组织通讯录、投递与安全策略</p>
+          <h2>企业邮箱控制台</h2>
+          <p>统一管理账号、域名、安全策略、审计合规和邮箱基础设施。</p>
+          <div class="admin-hero-actions">
+            <button class="text-button" type="button" data-admin-section="users">${icon("user-plus")}分配账号</button>
+            <button class="ghost-button" type="button" data-admin-section="domains">${icon("globe-2")}检查域名</button>
+          </div>
         </div>
-        <button class="text-button" type="button" data-open-compose>${icon("megaphone")}发公告</button>
+        <div class="admin-hero-status">
+          <strong>${escapeHtml(state.tenant.edition)}</strong>
+          <span>到期 ${escapeHtml(state.tenant.expiresAt)} · 已用 ${state.tenant.usedSeats}/${state.tenant.licenseSeats}</span>
+          <progress value="${state.tenant.usedSeats}" max="${state.tenant.licenseSeats}"></progress>
+        </div>
       </div>
-      <div class="workspace-body">
-        <div class="metric-grid">
-          <div class="metric"><strong>${state.domains.length}</strong><span>企业域名</span></div>
-          <div class="metric"><strong>${activeUsers}</strong><span>启用账号</span></div>
-          <div class="metric"><strong>${state.groups.length}</strong><span>邮件组</span></div>
-          <div class="metric"><strong>${securedDomains}/${state.domains.length}</strong><span>安全记录完整</span></div>
-        </div>
-        <div class="split-grid">
-          <div class="panel">
-            <h2>租户与许可</h2>
-            ${renderTenantPanel()}
-          </div>
-          <div class="panel">
-            <h2>服务健康</h2>
-            ${renderServiceHealth()}
+      <div class="metric-grid admin-metrics">
+        <div class="metric"><strong>${state.domains.length}</strong><span>企业域名</span></div>
+        <div class="metric"><strong>${activeUsers}</strong><span>启用账号</span></div>
+        <div class="metric"><strong>${state.groups.length}</strong><span>邮件组</span></div>
+        <div class="metric"><strong>${securedDomains}/${state.domains.length}</strong><span>安全记录完整</span></div>
+      </div>
+      <div class="admin-dashboard-grid">
+        <div class="panel admin-panel-wide">
+          <h2>待处理事项</h2>
+          <div class="settings-list">
+            <div class="setting-row"><div><strong>还剩 ${state.tenant.licenseSeats - state.tenant.usedSeats} 个账号可分配</strong><span>添加或导入员工通讯录，分配邮箱账号。</span></div><button class="ghost-button" type="button" data-admin-section="users">前往账号管理</button></div>
+            <div class="setting-row"><div><strong>ops.acme.cn DKIM 待配置</strong><span>补齐 DKIM 可提升外发到客户邮箱的送达率。</span></div><button class="ghost-button" type="button" data-admin-section="domains">查看解析</button></div>
+            <div class="setting-row"><div><strong>归档审计队列 ${state.mailRouting.queueDepth}</strong><span>队列正常，建议保持 DLP 和审计导出开启。</span></div>${statusPill("good", "稳定")}</div>
           </div>
         </div>
-        <div class="split-grid">
-          <div class="panel">
-            <h2>邮件路由</h2>
-            ${renderRoutingPanel()}
-          </div>
-          <div class="panel">
-            <h2>SSO 与开放 API</h2>
-            ${renderIntegrationPanel()}
-          </div>
+        <div class="panel">
+          <h2>企业信息</h2>
+          ${renderTenantPanel()}
         </div>
-        <div class="split-grid">
-          <div class="panel">
-            <h2>域名与 DNS</h2>
-            ${renderDomainTable()}
-          </div>
-          <div class="panel">
-            <h2>新增域名</h2>
-            ${renderDomainForm()}
-          </div>
+        <div class="panel">
+          <h2>服务健康</h2>
+          ${renderServiceHealth()}
         </div>
-        <div class="split-grid">
-          <div class="panel">
-            <h2>用户邮箱</h2>
-            ${renderUserTable()}
-          </div>
-          <div class="panel">
-            <h2>新增用户</h2>
-            ${renderUserForm()}
-          </div>
+        <div class="panel">
+          <h2>常用功能</h2>
+          ${renderAdminQuickActions()}
         </div>
-        <div class="split-grid">
-          <div class="panel">
-            <h2>公共邮箱</h2>
-            ${renderSharedMailboxTable()}
-          </div>
-          <div class="panel">
-            <h2>新增公共邮箱</h2>
-            ${renderSharedMailboxForm()}
-          </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderAdminQuickActions() {
+  const actions = [
+    ["users", "账号管理", "user-round-plus"],
+    ["domains", "域名解析", "globe-2"],
+    ["audit", "数据统计", "chart-column"],
+    ["backup", "邮件归档", "archive"],
+    ["security", "IP 登录限制", "badge-alert"],
+    ["storage", "对象存储", "database"],
+  ];
+  return `
+    <div class="admin-action-grid">
+      ${actions
+        .map(
+          ([section, label, iconName]) => `
+            <button class="admin-action" type="button" data-admin-section="${section}">
+              ${icon(iconName)}
+              <span>${label}</span>
+            </button>
+          `,
+        )
+        .join("")}
+    </div>
+  `;
+}
+
+function renderAdminUsersSection() {
+  return `
+    <section class="admin-section">
+      <div class="admin-two-column">
+        <div class="panel admin-panel-wide">
+          <h2>账号管理</h2>
+          ${renderUserTable()}
         </div>
-        <div class="split-grid">
-          <div class="panel">
-            <h2>邮件组</h2>
-            ${renderGroupTable()}
-          </div>
-          <div class="panel">
-            <h2>安全策略</h2>
-            ${renderSecuritySettings()}
-          </div>
+        <div class="panel">
+          <h2>新增账号</h2>
+          ${renderUserForm()}
         </div>
-        <div class="split-grid">
-          <div class="panel">
-            <h2>合规审计</h2>
-            ${renderCompliancePanel()}
-          </div>
-          <div class="panel">
-            <h2>备份与灾备</h2>
-            ${renderBackupPanel()}
-          </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderAdminSharedSection() {
+  return `
+    <section class="admin-section">
+      <div class="admin-two-column">
+        <div class="panel admin-panel-wide">
+          <h2>公共邮箱</h2>
+          ${renderSharedMailboxTable()}
         </div>
-        <div class="split-grid">
-          <div class="panel">
-            <h2>对象存储</h2>
-            ${renderStoragePanel()}
-          </div>
-          <div class="panel">
-            <h2>上传记录</h2>
-            ${renderUploadHistory()}
+        <div class="panel">
+          <h2>新增公共邮箱</h2>
+          ${renderSharedMailboxForm()}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderAdminGroupsSection() {
+  return `
+    <section class="admin-section">
+      <div class="panel">
+        <h2>邮件组</h2>
+        ${renderGroupTable()}
+      </div>
+    </section>
+  `;
+}
+
+function renderAdminDomainsSection() {
+  return `
+    <section class="admin-section">
+      <div class="admin-two-column">
+        <div class="panel admin-panel-wide">
+          <h2>域名与 DNS</h2>
+          ${renderDomainTable()}
+        </div>
+        <div class="panel">
+          <h2>新增域名</h2>
+          ${renderDomainForm()}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderAdminSecuritySection() {
+  return `
+    <section class="admin-section">
+      <div class="admin-two-column">
+        <div class="panel">
+          <h2>安全策略</h2>
+          ${renderSecuritySettings()}
+        </div>
+        <div class="panel">
+          <h2>合规策略</h2>
+          ${renderCompliancePanel()}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderAdminAuditSection() {
+  return `
+    <section class="admin-section">
+      <div class="admin-two-column">
+        <div class="panel admin-panel-wide">
+          <h2>审计日志</h2>
+          <div class="user-list">${renderAuditLogs()}</div>
+        </div>
+        <div class="panel">
+          <h2>统计摘要</h2>
+          <div class="settings-list">
+            <div class="setting-row"><div><strong>管理员操作</strong><span>${state.auditLogs?.length || 0} 条近期记录</span></div>${statusPill("good", "已留痕")}</div>
+            <div class="setting-row"><div><strong>登录失败防护</strong><span>连续失败后进入风控队列</span></div>${statusPill("good", "启用")}</div>
+            <div class="setting-row"><div><strong>导出审计</strong><span>支持按账号、IP、动作、时间范围检索</span></div>${statusPill(state.settings.auditExport ? "good" : "warn", state.settings.auditExport ? "启用" : "关闭")}</div>
           </div>
         </div>
       </div>
     </section>
+  `;
+}
+
+function renderAdminRoutingSection() {
+  return `
+    <section class="admin-section">
+      <div class="admin-two-column">
+        <div class="panel">
+          <h2>邮件路由</h2>
+          ${renderRoutingPanel()}
+        </div>
+        <div class="panel">
+          <h2>服务健康</h2>
+          ${renderServiceHealth()}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderAdminStorageSection() {
+  return `
+    <section class="admin-section">
+      <div class="admin-two-column">
+        <div class="panel">
+          <h2>对象存储</h2>
+          ${renderStoragePanel()}
+        </div>
+        <div class="panel admin-panel-wide">
+          <h2>上传记录</h2>
+          ${renderUploadHistory()}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderAdminBackupSection() {
+  return `
+    <section class="admin-section">
+      <div class="admin-two-column">
+        <div class="panel">
+          <h2>备份与灾备</h2>
+          ${renderBackupPanel()}
+        </div>
+        <div class="panel">
+          <h2>归档与保全</h2>
+          ${renderCompliancePanel()}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderAdminEnterpriseSection() {
+  return `
+    <section class="admin-section">
+      <div class="admin-two-column">
+        <div class="panel">
+          <h2>租户与许可</h2>
+          ${renderTenantPanel()}
+        </div>
+        <div class="panel">
+          <h2>企业默认项</h2>
+          ${renderEnterpriseDefaults()}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderAdminIntegrationsSection() {
+  return `
+    <section class="admin-section">
+      <div class="admin-two-column">
+        <div class="panel">
+          <h2>SSO 与开放 API</h2>
+          ${renderIntegrationPanel()}
+        </div>
+        <div class="panel">
+          <h2>高级应用</h2>
+          <div class="settings-list">
+            <div class="setting-row"><div><strong>AI 邮件安全网关</strong><span>基于内容和行为识别异常邮件。</span></div>${statusPill("good", "上线")}</div>
+            <div class="setting-row"><div><strong>智能翻译与回复</strong><span>可按部门逐步开放。</span></div>${statusPill("warn", "试用")}</div>
+            <div class="setting-row"><div><strong>企业微信/钉钉同步</strong><span>组织和日历待接入。</span></div>${statusPill("warn", "待配置")}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderEnterpriseDefaults() {
+  return `
+    <div class="settings-list">
+      <div class="field">
+        <label for="admin-brand-name">产品名称</label>
+        <input id="admin-brand-name" data-setting-text="brandName" value="${escapeHtml(state.settings.brandName)}" />
+      </div>
+      <div class="setting-row">
+        <div><strong>默认邮箱容量</strong><span data-setting-value="defaultQuotaGb" data-unit="GB">${state.settings.defaultQuotaGb} GB</span></div>
+        <input type="range" min="5" max="100" step="5" value="${state.settings.defaultQuotaGb}" data-setting-range="defaultQuotaGb" data-min="5" data-max="100" />
+      </div>
+      <div class="setting-row">
+        <div><strong>会话有效期</strong><span data-setting-value="sessionHours" data-unit="小时">${state.settings.sessionHours} 小时</span></div>
+        <input type="range" min="1" max="24" step="1" value="${state.settings.sessionHours}" data-setting-range="sessionHours" data-min="1" data-max="24" />
+      </div>
+      <div class="setting-row">
+        <div><strong>密码轮换</strong><span data-setting-value="passwordRotationDays" data-unit="天">${state.settings.passwordRotationDays} 天</span></div>
+        <input type="range" min="30" max="365" step="30" value="${state.settings.passwordRotationDays}" data-setting-range="passwordRotationDays" data-min="30" data-max="365" />
+      </div>
+      <button class="ghost-button" type="button" data-save-settings>${icon("save")}保存设置</button>
+    </div>
   `;
 }
 
@@ -2241,6 +2631,14 @@ document.addEventListener("click", (event) => {
   const editorCommand = event.target.closest("[data-editor-command]");
   if (editorCommand) {
     runEditorCommand(editorCommand.dataset.editorCommand);
+    return;
+  }
+
+  const adminSectionButton = event.target.closest("[data-admin-section]");
+  if (adminSectionButton) {
+    state.activeAdminSection = adminSectionButton.dataset.adminSection;
+    saveState();
+    render();
     return;
   }
 

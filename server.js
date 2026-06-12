@@ -746,6 +746,18 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  if ((request.url === "/admin" || (request.url || "").startsWith("/admin/")) && request.method === "GET") {
+    const adminIndexPath = join(root, "index.html");
+    response.writeHead(200, {
+      "content-type": mimeTypes[".html"],
+      "cache-control": "no-cache",
+      "x-frame-options": "SAMEORIGIN",
+      ...corsHeaders(),
+    });
+    createReadStream(adminIndexPath).pipe(response);
+    return;
+  }
+
   if ((request.url || "").startsWith("/uploads/")) {
     const filePath = uploadPath(request.url || "");
     if (!filePath.startsWith(uploadsRoot) || !existsSync(filePath) || !statSync(filePath).isFile()) {
