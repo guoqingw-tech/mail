@@ -1,0 +1,154 @@
+{
+  "users": [
+    {
+      "id": "u-anna",
+      "name": "Anna Zhang",
+      "email": "anna.hr@acme.cn",
+      "password": "admin123",
+      "role": "hr",
+      "department": "HR",
+      "status": "active"
+    },
+    {
+      "id": "u-chen",
+      "name": "Chen Yu",
+      "email": "chen.finance@acme.cn",
+      "password": "admin123",
+      "role": "admin",
+      "department": "财务",
+      "status": "active"
+    },
+    {
+      "id": "u-li",
+      "name": "Li Wei",
+      "email": "li.wei@acme.cn",
+      "password": "user123",
+      "role": "user",
+      "department": "研发中心",
+      "status": "active",
+      "passwordUpdatedAt": "2026-06-10T00:43:03.261Z"
+    }
+  ],
+  "auditLogs": [
+    {
+      "id": "b6e4b54a-012c-4f67-9c10-9014d672f842",
+      "actor": "anna.hr@acme.cn",
+      "action": "login_success",
+      "detail": "登录后台",
+      "ip": "::1",
+      "createdAt": "2026-06-10T01:03:55.465Z"
+    },
+    {
+      "id": "0dad925e-dd9c-4895-a138-f5c7d3e1d7e9",
+      "actor": "anna.hr@acme.cn",
+      "action": "create_share_links",
+      "detail": "1 个网盘链接",
+      "ip": "::1",
+      "createdAt": "2026-06-10T00:56:53.731Z"
+    },
+    {
+      "id": "8cb45303-8040-4b6b-afae-5fd085bd1f3e",
+      "actor": "anna.hr@acme.cn",
+      "action": "create_share_links",
+      "detail": "1 个网盘链接",
+      "ip": "::1",
+      "createdAt": "2026-06-10T00:56:21.308Z"
+    },
+    {
+      "id": "6868332a-d456-438c-ac75-ee5c3aa49280",
+      "actor": "anna.hr@acme.cn",
+      "action": "login_success",
+      "detail": "登录后台",
+      "ip": "::1",
+      "createdAt": "2026-06-10T00:56:10.577Z"
+    },
+    {
+      "id": "cfad1302-013c-4516-a606-d735ac51ac63",
+      "actor": "anna.hr@acme.cn",
+      "action": "update_user",
+      "detail": "li.wei@acme.cn",
+      "ip": "::1",
+      "createdAt": "2026-06-10T00:47:48.132Z"
+    },
+    {
+      "id": "b34bb0bd-a3bb-4438-a818-4d21d27cdaae",
+      "actor": "anna.hr@acme.cn",
+      "action": "login_success",
+      "detail": "登录后台",
+      "ip": "::1",
+      "createdAt": "2026-06-10T00:47:48.129Z"
+    },
+    {
+      "id": "c4a8fb23-189d-4c1c-a6cf-8c5f51a3b31f",
+      "actor": "anna.hr@acme.cn",
+      "action": "reset_user_password",
+      "detail": "li.wei@acme.cn",
+      "ip": "127.0.0.1",
+      "createdAt": "2026-06-10T00:43:03.261Z"
+    },
+    {
+      "id": "6180fc06-4021-46af-a76a-d524c5205f38",
+      "actor": "anna.hr@acme.cn",
+      "action": "update_user",
+      "detail": "li.wei@acme.cn",
+      "ip": "127.0.0.1",
+      "createdAt": "2026-06-10T00:43:03.260Z"
+    },
+    {
+      "id": "f88f9ddc-f1d1-4b44-9163-fe2a8c813ada",
+      "actor": "anna.hr@acme.cn",
+      "action": "login_success",
+      "detail": "登录后台",
+      "ip": "127.0.0.1",
+      "createdAt": "2026-06-10T00:42:52.512Z"
+    },
+    {
+      "id": "09f5aec7-216e-4ca2-a5c2-13a5f82eb176",
+      "actor": "chen.finance@acme.cn",
+      "action": "login_success",
+      "detail": "登录后台",
+      "ip": "127.0.0.1",
+      "createdAt": "2026-06-10T00:33:38.390Z"
+    },
+    {
+      "id": "a374a765-e103-4dd4-bdf1-95cac8d3ab60",
+      "actor": "anna.hr@acme.cn",
+      "action": "logout",
+      "detail": "退出登录",
+      "ip": "127.0.0.1",
+      "createdAt": "2026-06-10T00:33:30.231Z"
+    },
+    {
+      "id": "dd489a27-1a73-4820-b3e9-6fe139df95a3",
+      "actor": "anna.hr@acme.cn",
+      "action": "login_success",
+      "detail": "登录后台",
+      "ip": "127.0.0.1",
+      "createdAt": "2026-06-10T00:32:51.643Z"
+    },
+    {
+      "id": "d2a6b98d-9d77-4e4b-afe3-197e8b06a1d3",
+      "actor": "anna.hr@acme.cn",
+      "action": "login_success",
+      "detail": "登录后台",
+      "ip": "127.0.0.1",
+      "createdAt": "2026-06-10T00:31:04.544Z"
+    },
+    {
+      "id": "4977b9e4-8cc9-4f20-812a-d30c32120c52",
+      "actor": "anna.hr@acme.cn",
+      "action": "login_success",
+      "detail": "登录后台",
+      "ip": "127.0.0.1",
+      "createdAt": "2026-06-10T00:26:19.623Z"
+    },
+    {
+      "id": "1279d533-b7ee-452a-9f7d-55d4b69a49ae",
+      "actor": "anna.hr@acme.cn",
+      "action": "login_success",
+      "detail": "登录后台",
+      "ip": "127.0.0.1",
+      "createdAt": "2026-06-10T00:24:50.294Z"
+    }
+  ]
+}

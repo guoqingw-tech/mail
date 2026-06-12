@@ -1,0 +1,12 @@
+.DS_Store
+logs/
+server.pid
+
+storage/.DS_Store
+storage/uploads/
+storage/uploads.json
+storage/shares.json
+
+.env
+.env.*
+!.env.example
